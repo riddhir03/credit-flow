@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pay Later Checkout Flow</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    .fade-in {
+      animation: fadeIn 0.3s ease-in;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .progress-step {
+      transition: all 0.3s ease;
+    }
+    
+    .upload-card {
+      transition: all 0.2s ease;
+    }
+    
+    .upload-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div id="app" class="w-full h-full"></div>
+  <script>
+    const defaultConfig = {
+      company_name: "BizCommerce",
+      product_name: "Industrial Equipment - Model X2000",
+      product_price: "50000",
+      background_color: "#f8fafc",
+      surface_color: "#ffffff",
+      text_color: "#1e293b",
+      primary_action_color: "#3b82f6",
+      secondary_action_color: "#64748b",
+      font_family: "Inter",
+      font_size: 16
+    };
+
+    let config = { ...defaultConfig };
+    let currentScreen = 'product';
+    let userData = {
+      businessType: '',
+      businessName: '',
+      gstNumber: '',
+      contactDetails: '',
+      eligible: false,
+      documents: []
+    };
+
+    function onConfigChange(newConfig) {
+      const app = document.getElementById('app');
+      const customFont = newConfig.font_family || defaultConfig.font_family;
+      const baseFontStack = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      const baseSize = newConfig.font_size || defaultConfig.font_size;
+      
+      app.style.fontFamily = `${customFont}, ${baseFontStack}`;
+      app.style.fontSize = `${baseSize}px`;
+      app.style.backgroundColor = newConfig.background_color || defaultConfig.background_color;
+      app.style.color = newConfig.text_color || defaultConfig.text_color;
+      
+      renderScreen();
+    }
+
+    function renderScreen() {
+      const app = document.getElementById('app');
+      const bgColor = config.background_color || defaultConfig.background_color;
+      const surfaceColor = config.surface_color || defaultConfig.surface_color;
+      const textColor = config.text_color || defaultConfig.text_color;
+      const primaryColor = config.primary_action_color || defaultConfig.primary_action_color;
+      const secondaryColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+      const baseSize = config.font_size || defaultConfig.font_size;
+      
+      let content = '';
+      
+      switch(currentScreen) {
+        case 'product':
+          content = `
+            <div class="w-full h-full overflow-auto" style="background: ${bgColor};">
+              <div class="max-w-4xl mx-auto p-6 fade-in">
+                <div class="text-center mb-8">
+                  <h1 style="font-size: ${baseSize * 2}px; color: ${textColor}; font-weight: 700; margin-bottom: ${baseSize * 0.5}px;">${config.company_name || defaultConfig.company_name}</h1>
+                  <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor};">Premium Business Solutions</p>
+                </div>
+                
+                <div style="background: ${surfaceColor}; border-radius: 12px; padding: ${baseSize * 2}px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: ${baseSize}px;">
+                  <div style="background: linear-gradient(135deg, ${primaryColor}15 0%, ${primaryColor}05 100%); border: 2px solid ${primaryColor}; border-radius: 8px; padding: ${baseSize}px; margin-bottom: ${baseSize * 1.5}px; text-align: center;">
+                    <p style="font-size: ${baseSize * 1.125}px; color: ${primaryColor}; font-weight: 600;">✨ Pay Later / Flexible Payment Available</p>
+                  </div>
+                  
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: ${baseSize * 2}px; margin-bottom: ${baseSize * 2}px;">
+                    <div>
+                      <div style="background: ${bgColor}; border-radius: 8px; padding: ${baseSize * 1.5}px; height: 200px; display: flex; align-items: center; justify-content: center; margin-bottom: ${baseSize}px;">
+                        <svg width="100" height="100" viewBox="0 0 100 100">
+                          <rect x="10" y="20" width="80" height="60" rx="4" fill="${primaryColor}" opacity="0.2"/>
+                          <rect x="20" y="30" width="30" height="30" rx="2" fill="${primaryColor}"/>
+                          <rect x="55" y="30" width="25" height="8" rx="2" fill="${secondaryColor}"/>
+                          <rect x="55" y="42" width="25" height="8" rx="2" fill="${secondaryColor}"/>
+                          <rect x="55" y="54" width="20" height="6" rx="2" fill="${secondaryColor}" opacity="0.5"/>
+                        </svg>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <h2 style="font-size: ${baseSize * 1.5}px; color: ${textColor}; font-weight: 700; margin-bottom: ${baseSize * 0.5}px;">${config.product_name || defaultConfig.product_name}</h2>
+                      <p style="font-size: ${baseSize}px; color: ${secondaryColor}; margin-bottom: ${baseSize}px;">Professional-grade equipment for your business needs</p>
+                      <div style="margin-bottom: ${baseSize * 1.5}px;">
+                        <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor}; margin-bottom: ${baseSize * 0.25}px;">Price</p>
+                        <p style="font-size: ${baseSize * 2}px; color: ${primaryColor}; font-weight: 700;">₹${parseFloat(config.product_price || defaultConfig.product_price).toLocaleString('en-IN')}</p>
+                      </div>
+                      <div style="display: flex; gap: ${baseSize}px;">
+                        <span style="background: ${bgColor}; color: ${textColor}; padding: ${baseSize * 0.375}px ${baseSize * 0.75}px; border-radius: 20px; font-size: ${baseSize * 0.75}px;">Premium Quality</span>
+                        <span style="background: ${bgColor}; color: ${textColor}; padding: ${baseSize * 0.375}px ${baseSize * 0.75}px; border-radius: 20px; font-size: ${baseSize * 0.75}px;">1 Year Warranty</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div style="border-top: 1px solid ${bgColor}; padding-top: ${baseSize * 1.5}px;">
+                    <h3 style="font-size: ${baseSize * 1.125}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize}px;">Features</h3>
+                    <ul style="list-style: none; padding: 0; margin: 0;">
+                      <li style="padding: ${baseSize * 0.5}px 0; color: ${textColor}; font-size: ${baseSize * 0.875}px;">✓ High-performance specifications</li>
+                      <li style="padding: ${baseSize * 0.5}px 0; color: ${textColor}; font-size: ${baseSize * 0.875}px;">✓ Energy efficient design</li>
+                      <li style="padding: ${baseSize * 0.5}px 0; color: ${textColor}; font-size: ${baseSize * 0.875}px;">✓ 24/7 customer support</li>
+                      <li style="padding: ${baseSize * 0.5}px 0; color: ${textColor}; font-size: ${baseSize * 0.875}px;">✓ Free installation included</li>
+                    </ul>
+                  </div>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: ${baseSize}px;">
+                  <button onclick="addToCart()" style="background: ${surfaceColor}; color: ${textColor}; border: 2px solid ${secondaryColor}; padding: ${baseSize}px; border-radius: 8px; font-size: ${baseSize}px; font-weight: 600; cursor: pointer; transition: all 0.2s;">
+                    Add to Cart
+                  </button>
+                  <button onclick="goToCheckout()" style="background: ${primaryColor}; color: white; border: none; padding: ${baseSize}px; border-radius: 8px; font-size: ${baseSize}px; font-weight: 600; cursor: pointer; transition: all 0.2s;">
+                    Checkout Now
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+          break;
+          
+        case 'checkout':
+          content = `
+            <div class="w-full h-full overflow-auto" style="background: ${bgColor};">
+              <div class="max-w-2xl mx-auto p-6 fade-in">
+                <button onclick="goBack()" style="background: none; border: none; color: ${secondaryColor}; padding: ${baseSize * 0.5}px; margin-bottom: ${baseSize}px; cursor: pointer; font-size: ${baseSize * 0.875}px;">
+                  ← Back
+                </button>
+                
+                <h1 style="font-size: ${baseSize * 2}px; color: ${textColor}; font-weight: 700; margin-bottom: ${baseSize * 0.5}px;">Checkout</h1>
+                <p style="font-size: ${baseSize}px; color: ${secondaryColor}; margin-bottom: ${baseSize * 2}px;">Choose your payment method</p>
+                
+                <div style="background: ${surfaceColor}; border-radius: 12px; padding: ${baseSize * 1.5}px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: ${baseSize * 1.5}px;">
+                  <h3 style="font-size: ${baseSize * 1.125}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize}px;">Order Summary</h3>
+                  <div style="display: flex; justify-content: space-between; margin-bottom: ${baseSize * 0.5}px;">
+                    <span style="color: ${secondaryColor}; font-size: ${baseSize * 0.875}px;">${config.product_name || defaultConfig.product_name}</span>
+                    <span style="color: ${textColor}; font-size: ${baseSize * 0.875}px; font-weight: 600;">₹${parseFloat(config.product_price || defaultConfig.product_price).toLocaleString('en-IN')}</span>
+                  </div>
+                  <div style="border-top: 2px solid ${bgColor}; margin-top: ${baseSize}px; padding-top: ${baseSize}px; display: flex; justify-content: space-between;">
+                    <span style="color: ${textColor}; font-size: ${baseSize * 1.125}px; font-weight: 700;">Total</span>
+                    <span style="color: ${primaryColor}; font-size: ${baseSize * 1.5}px; font-weight: 700;">₹${parseFloat(config.product_price || defaultConfig.product_price).toLocaleString('en-IN')}</span>
+                  </div>
+                </div>
+                
+                <h3 style="font-size: ${baseSize * 1.125}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize}px;">Payment Method</h3>
+                
+                <div onclick="selectPayment('normal')" style="background: ${surfaceColor}; border: 2px solid ${bgColor}; border-radius: 12px; padding: ${baseSize * 1.5}px; margin-bottom: ${baseSize}px; cursor: pointer; transition: all 0.2s;">
+                  <div style="display: flex; align-items: center; justify-content: space-between;">
+                    <div>
+                      <h4 style="font-size: ${baseSize}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 0.25}px;">Normal Payment</h4>
+                      <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor};">Pay the full amount now</p>
+                    </div>
+                    <div style="width: 20px; height: 20px; border: 2px solid ${secondaryColor}; border-radius: 50%;"></div>
+                  </div>
+                </div>
+                
+                <div onclick="selectPayment('paylater')" style="background: linear-gradient(135deg, ${primaryColor}10 0%, ${primaryColor}05 100%); border: 2px solid ${primaryColor}; border-radius: 12px; padding: ${baseSize * 1.5}px; cursor: pointer; position: relative; transition: all 0.2s;">
+                  <span style="position: absolute; top: ${baseSize * 0.75}px; right: ${baseSize * 0.75}px; background: ${primaryColor}; color: white; padding: ${baseSize * 0.25}px ${baseSize * 0.625}px; border-radius: 12px; font-size: ${baseSize * 0.75}px; font-weight: 600;">Recommended</span>
+                  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: ${baseSize}px;">
+                    <div>
+                      <h4 style="font-size: ${baseSize}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 0.25}px;">Pay Later / EMI</h4>
+                      <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor};">Flexible payment schedule</p>
+                    </div>
+                    <div style="width: 20px; height: 20px; border: 2px solid ${primaryColor}; border-radius: 50%;"></div>
+                  </div>
+                  <div style="background: ${surfaceColor}; border-radius: 8px; padding: ${baseSize}px; border-left: 3px solid ${primaryColor};">
+                    <p style="font-size: ${baseSize * 0.875}px; color: ${textColor}; line-height: 1.5;">
+                      <strong>A finance partner can pay for you.</strong><br>
+                      You pay later in easy schedules with flexible terms tailored to your business needs.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+          break;
+          
+        case 'eligibility':
+          content = `
+            <div class="w-full h-full overflow-auto" style="background: ${bgColor};">
+              <div class="max-w-2xl mx-auto p-6 fade-in">
+                <button onclick="goBack()" style="background: none; border: none; color: ${secondaryColor}; padding: ${baseSize * 0.5}px; margin-bottom: ${baseSize}px; cursor: pointer; font-size: ${baseSize * 0.875}px;">
+                  ← Back
+                </button>
+                
+                <div style="text-align: center; margin-bottom: ${baseSize * 2}px;">
+                  <div style="width: 60px; height: 60px; background: ${primaryColor}15; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto ${baseSize}px;">
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="${primaryColor}" stroke-width="2">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                      <polyline points="14 2 14 8 20 8"></polyline>
+                      <line x1="16" y1="13" x2="8" y2="13"></line>
+                      <line x1="16" y1="17" x2="8" y2="17"></line>
+                      <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                  </div>
+                  <h1 style="font-size: ${baseSize * 1.75}px; color: ${textColor}; font-weight: 700; margin-bottom: ${baseSize * 0.5}px;">Check Eligibility</h1>
+                  <p style="font-size: ${baseSize}px; color: ${secondaryColor};">Provide your business details to see if you qualify for Pay Later</p>
+                </div>
+                
+                <form id="eligibilityForm" onsubmit="checkEligibility(event)" style="background: ${surfaceColor}; border-radius: 12px; padding: ${baseSize * 2}px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                  <div style="margin-bottom: ${baseSize * 1.5}px;">
+                    <label for="businessType" style="display: block; font-size: ${baseSize * 0.875}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 0.5}px;">Business Type</label>
+                    <select id="businessType" required style="width: 100%; padding: ${baseSize * 0.75}px; border: 2px solid ${bgColor}; border-radius: 8px; font-size: ${baseSize}px; background: ${surfaceColor}; color: ${textColor};">
+                      <option value="">Select business type</option>
+                      <option value="private">Private Limited</option>
+                      <option value="llp">LLP</option>
+                      <option value="proprietorship">Proprietorship</option>
+                      <option value="partnership">Partnership</option>
+                    </select>
+                  </div>
+                  
+                  <div style="margin-bottom: ${baseSize * 1.5}px;">
+                    <label for="businessName" style="display: block; font-size: ${baseSize * 0.875}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 0.5}px;">Business Name</label>
+                    <input type="text" id="businessName" required style="width: 100%; padding: ${baseSize * 0.75}px; border: 2px solid ${bgColor}; border-radius: 8px; font-size: ${baseSize}px; background: ${surfaceColor}; color: ${textColor};" placeholder="Enter your business name">
+                  </div>
+                  
+                  <div style="margin-bottom: ${baseSize * 1.5}px;">
+                    <label for="gstNumber" style="display: block; font-size: ${baseSize * 0.875}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 0.5}px;">GST Number</label>
+                    <input type="text" id="gstNumber" required style="width: 100%; padding: ${baseSize * 0.75}px; border: 2px solid ${bgColor}; border-radius: 8px; font-size: ${baseSize}px; background: ${surfaceColor}; color: ${textColor};" placeholder="22AAAAA0000A1Z5">
+                  </div>
+                  
+                  <div style="margin-bottom: ${baseSize * 2}px;">
+                    <label for="contactDetails" style="display: block; font-size: ${baseSize * 0.875}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 0.5}px;">Contact Number</label>
+                    <input type="tel" id="contactDetails" required style="width: 100%; padding: ${baseSize * 0.75}px; border: 2px solid ${bgColor}; border-radius: 8px; font-size: ${baseSize}px; background: ${surfaceColor}; color: ${textColor};" placeholder="+91 98765 43210">
+                  </div>
+                  
+                  <button type="submit" style="width: 100%; background: ${primaryColor}; color: white; border: none; padding: ${baseSize}px; border-radius: 8px; font-size: ${baseSize}px; font-weight: 600; cursor: pointer; transition: all 0.2s;">
+                    Check Eligibility
+                  </button>
+                </form>
+              </div>
+            </div>
+          `;
+          break;
+          
+        case 'result':
+          if (userData.eligible) {
+            content = `
+              <div class="w-full h-full overflow-auto" style="background: ${bgColor};">
+                <div class="max-w-2xl mx-auto p-6 fade-in">
+                  <div style="text-align: center; margin-bottom: ${baseSize * 2}px;">
+                    <div style="width: 80px; height: 80px; background: #10b98115; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto ${baseSize * 1.5}px;">
+                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                      </svg>
+                    </div>
+                    <h1 style="font-size: ${baseSize * 2}px; color: ${textColor}; font-weight: 700; margin-bottom: ${baseSize * 0.5}px;">You Qualify! 🎉</h1>
+                    <p style="font-size: ${baseSize}px; color: ${secondaryColor};">Congratulations! You're eligible for Pay Later</p>
+                  </div>
+                  
+                  <div style="background: ${surfaceColor}; border-radius: 12px; padding: ${baseSize * 2}px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: ${baseSize * 1.5}px;">
+                    <h3 style="font-size: ${baseSize * 1.125}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 1.5}px;">How it Works</h3>
+                    
+                    <div style="margin-bottom: ${baseSize * 1.5}px;">
+                      <div style="display: flex; align-items: start; gap: ${baseSize}px;">
+                        <div style="width: 32px; height: 32px; background: ${primaryColor}; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: ${baseSize * 0.875}px; flex-shrink: 0;">1</div>
+                        <div>
+                          <p style="font-size: ${baseSize}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 0.25}px;">Purchase Amount</p>
+                          <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor};">₹${parseFloat(config.product_price || defaultConfig.product_price).toLocaleString('en-IN')}</p>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div style="margin-bottom: ${baseSize * 1.5}px;">
+                      <div style="display: flex; align-items: start; gap: ${baseSize}px;">
+                        <div style="width: 32px; height: 32px; background: ${primaryColor}; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: ${baseSize * 0.875}px; flex-shrink: 0;">2</div>
+                        <div>
+                          <p style="font-size: ${baseSize}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 0.25}px;">Partner Pays Seller</p>
+                          <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor};">Our finance partner will pay ₹${parseFloat(config.product_price || defaultConfig.product_price).toLocaleString('en-IN')} to the seller on your behalf</p>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <div style="display: flex; align-items: start; gap: ${baseSize}px;">
+                        <div style="width: 32px; height: 32px; background: ${primaryColor}; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: ${baseSize * 0.875}px; flex-shrink: 0;">3</div>
+                        <div>
+                          <p style="font-size: ${baseSize}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 0.25}px;">Your Repayment</p>
+                          <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor};">Repay the amount to our partner in easy installments based on agreed schedule</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div style="background: #10b98110; border-left: 4px solid #10b981; border-radius: 8px; padding: ${baseSize}px; margin-bottom: ${baseSize * 1.5}px;">
+                    <p style="font-size: ${baseSize * 0.875}px; color: ${textColor};">
+                      <strong>Next Step:</strong> Complete verification to finalize your Pay Later approval
+                    </p>
+                  </div>
+                  
+                  <button onclick="goToVerification()" style="width: 100%; background: ${primaryColor}; color: white; border: none; padding: ${baseSize}px; border-radius: 8px; font-size: ${baseSize}px; font-weight: 600; cursor: pointer; transition: all 0.2s;">
+                    Continue to Verification
+                  </button>
+                </div>
+              </div>
+            `;
+          } else {
+            content = `
+              <div class="w-full h-full overflow-auto" style="background: ${bgColor};">
+                <div class="max-w-2xl mx-auto p-6 fade-in">
+                  <div style="text-align: center; margin-bottom: ${baseSize * 2}px;">
+                    <div style="width: 80px; height: 80px; background: #ef444415; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto ${baseSize * 1.5}px;">
+                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="3">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="15" y1="9" x2="9" y2="15"></line>
+                        <line x1="9" y1="9" x2="15" y2="15"></line>
+                      </svg>
+                    </div>
+                    <h1 style="font-size: ${baseSize * 2}px; color: ${textColor}; font-weight: 700; margin-bottom: ${baseSize * 0.5}px;">Not Eligible</h1>
+                    <p style="font-size: ${baseSize}px; color: ${secondaryColor};">You are not eligible for Pay Later at this time</p>
+                  </div>
+                  
+                  <div style="background: ${surfaceColor}; border-radius: 12px; padding: ${baseSize * 2}px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: ${baseSize * 1.5}px;">
+                    <h3 style="font-size: ${baseSize * 1.125}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize}px;">Alternative Payment Options</h3>
+                    <ul style="list-style: none; padding: 0; margin: 0;">
+                      <li style="padding: ${baseSize * 0.5}px 0; color: ${textColor}; font-size: ${baseSize * 0.875}px;">• Credit/Debit Card</li>
+                      <li style="padding: ${baseSize * 0.5}px 0; color: ${textColor}; font-size: ${baseSize * 0.875}px;">• Net Banking</li>
+                      <li style="padding: ${baseSize * 0.5}px 0; color: ${textColor}; font-size: ${baseSize * 0.875}px;">• UPI</li>
+                      <li style="padding: ${baseSize * 0.5}px 0; color: ${textColor}; font-size: ${baseSize * 0.875}px;">• Bank Transfer</li>
+                    </ul>
+                  </div>
+                  
+                  <button onclick="goBack()" style="width: 100%; background: ${primaryColor}; color: white; border: none; padding: ${baseSize}px; border-radius: 8px; font-size: ${baseSize}px; font-weight: 600; cursor: pointer; transition: all 0.2s;">
+                    Choose Another Payment Method
+                  </button>
+                </div>
+              </div>
+            `;
+          }
+          break;
+          
+        case 'upload':
+          content = `
+            <div class="w-full h-full overflow-auto" style="background: ${bgColor};">
+              <div class="max-w-2xl mx-auto p-6 fade-in">
+                <button onclick="goBack()" style="background: none; border: none; color: ${secondaryColor}; padding: ${baseSize * 0.5}px; margin-bottom: ${baseSize}px; cursor: pointer; font-size: ${baseSize * 0.875}px;">
+                  ← Back
+                </button>
+                
+                <div style="margin-bottom: ${baseSize * 2}px;">
+                  <h1 style="font-size: ${baseSize * 1.75}px; color: ${textColor}; font-weight: 700; margin-bottom: ${baseSize * 0.5}px;">Document Verification</h1>
+                  <p style="font-size: ${baseSize}px; color: ${secondaryColor};">Upload required documents for verification</p>
+                </div>
+                
+                <div style="display: flex; gap: ${baseSize * 0.5}px; margin-bottom: ${baseSize * 2}px;">
+                  <div style="flex: 1; height: 4px; background: ${primaryColor}; border-radius: 2px;"></div>
+                  <div style="flex: 1; height: 4px; background: ${primaryColor}; border-radius: 2px;"></div>
+                  <div style="flex: 1; height: 4px; background: ${bgColor}; border-radius: 2px;"></div>
+                </div>
+                
+                <div style="background: ${surfaceColor}; border-radius: 12px; padding: ${baseSize * 2}px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: ${baseSize * 1.5}px;">
+                  <div class="upload-card" style="border: 2px dashed ${bgColor}; border-radius: 8px; padding: ${baseSize * 1.5}px; margin-bottom: ${baseSize}px; text-align: center;">
+                    <div style="width: 48px; height: 48px; background: ${primaryColor}15; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto ${baseSize}px;">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${primaryColor}" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                      </svg>
+                    </div>
+                    <p style="font-size: ${baseSize}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 0.25}px;">Business Proof</p>
+                    <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor}; margin-bottom: ${baseSize}px;">GST Certificate or Business Registration</p>
+                    <button onclick="uploadDoc('business')" style="background: ${primaryColor}15; color: ${primaryColor}; border: none; padding: ${baseSize * 0.5}px ${baseSize}px; border-radius: 6px; font-size: ${baseSize * 0.875}px; font-weight: 600; cursor: pointer;">
+                      Choose File
+                    </button>
+                  </div>
+                  
+                  <div class="upload-card" style="border: 2px dashed ${bgColor}; border-radius: 8px; padding: ${baseSize * 1.5}px; margin-bottom: ${baseSize}px; text-align: center;">
+                    <div style="width: 48px; height: 48px; background: ${primaryColor}15; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto ${baseSize}px;">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${primaryColor}" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="16" rx="2" ry="2"></rect>
+                        <circle cx="9" cy="9" r="2"></circle>
+                        <path d="M21 15l-5-5L5 21"></path>
+                      </svg>
+                    </div>
+                    <p style="font-size: ${baseSize}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 0.25}px;">ID Proof</p>
+                    <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor}; margin-bottom: ${baseSize}px;">Aadhaar, PAN, or Passport</p>
+                    <button onclick="uploadDoc('id')" style="background: ${primaryColor}15; color: ${primaryColor}; border: none; padding: ${baseSize * 0.5}px ${baseSize}px; border-radius: 6px; font-size: ${baseSize * 0.875}px; font-weight: 600; cursor: pointer;">
+                      Choose File
+                    </button>
+                  </div>
+                  
+                  <div class="upload-card" style="border: 2px dashed ${bgColor}; border-radius: 8px; padding: ${baseSize * 1.5}px; text-align: center;">
+                    <div style="width: 48px; height: 48px; background: ${primaryColor}15; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto ${baseSize}px;">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${primaryColor}" stroke-width="2">
+                        <line x1="12" y1="1" x2="12" y2="23"></line>
+                        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                      </svg>
+                    </div>
+                    <p style="font-size: ${baseSize}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 0.25}px;">Financial Documents</p>
+                    <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor}; margin-bottom: ${baseSize}px;">Bank Statements (last 6 months)</p>
+                    <button onclick="uploadDoc('financial')" style="background: ${primaryColor}15; color: ${primaryColor}; border: none; padding: ${baseSize * 0.5}px ${baseSize}px; border-radius: 6px; font-size: ${baseSize * 0.875}px; font-weight: 600; cursor: pointer;">
+                      Choose File
+                    </button>
+                  </div>
+                </div>
+                
+                <div style="background: #f59e0b15; border-left: 4px solid #f59e0b; border-radius: 8px; padding: ${baseSize}px; margin-bottom: ${baseSize * 1.5}px;">
+                  <p style="font-size: ${baseSize * 0.875}px; color: ${textColor};">
+                    <strong>Note:</strong> All documents should be clear and readable. Supported formats: PDF, JPG, PNG (Max 5MB each)
+                  </p>
+                </div>
+                
+                <button onclick="submitDocuments()" style="width: 100%; background: ${primaryColor}; color: white; border: none; padding: ${baseSize}px; border-radius: 8px; font-size: ${baseSize}px; font-weight: 600; cursor: pointer; transition: all 0.2s;">
+                  Submit for Review
+                </button>
+              </div>
+            </div>
+          `;
+          break;
+          
+        case 'review':
+          content = `
+            <div class="w-full h-full overflow-auto" style="background: ${bgColor};">
+              <div class="max-w-2xl mx-auto p-6 fade-in">
+                <div style="text-align: center; margin-bottom: ${baseSize * 2}px;">
+                  <div style="width: 80px; height: 80px; background: ${primaryColor}15; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto ${baseSize * 1.5}px; animation: pulse 2s infinite;">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="${primaryColor}" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                  </div>
+                  <h1 style="font-size: ${baseSize * 2}px; color: ${textColor}; font-weight: 700; margin-bottom: ${baseSize * 0.5}px;">Review in Progress</h1>
+                  <p style="font-size: ${baseSize}px; color: ${secondaryColor};">Our finance partner is reviewing your information</p>
+                </div>
+                
+                <div style="background: ${surfaceColor}; border-radius: 12px; padding: ${baseSize * 2}px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: ${baseSize * 1.5}px;">
+                  <div class="progress-step" style="display: flex; align-items: center; gap: ${baseSize}px; margin-bottom: ${baseSize * 1.5}px;">
+                    <div style="width: 32px; height: 32px; background: #10b981; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                      </svg>
+                    </div>
+                    <div style="flex: 1;">
+                      <p style="font-size: ${baseSize}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 0.25}px;">Submitted</p>
+                      <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor};">Documents received successfully</p>
+                    </div>
+                  </div>
+                  
+                  <div style="width: 2px; height: ${baseSize * 1.5}px; background: ${bgColor}; margin-left: ${baseSize}px; margin-bottom: ${baseSize * 0.5}px;"></div>
+                  
+                  <div class="progress-step" style="display: flex; align-items: center; gap: ${baseSize}px; margin-bottom: ${baseSize * 1.5}px;">
+                    <div style="width: 32px; height: 32px; background: ${primaryColor}; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                      </svg>
+                    </div>
+                    <div style="flex: 1;">
+                      <p style="font-size: ${baseSize}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 0.25}px;">Under Review</p>
+                      <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor};">Verifying documents and eligibility</p>
+                    </div>
+                  </div>
+                  
+                  <div style="width: 2px; height: ${baseSize * 1.5}px; background: ${bgColor}; margin-left: ${baseSize}px; margin-bottom: ${baseSize * 0.5}px;"></div>
+                  
+                  <div class="progress-step" style="display: flex; align-items: center; gap: ${baseSize}px; opacity: 0.4;">
+                    <div style="width: 32px; height: 32px; background: ${bgColor}; color: ${secondaryColor}; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">3</div>
+                    <div style="flex: 1;">
+                      <p style="font-size: ${baseSize}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 0.25}px;">Decision</p>
+                      <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor};">Approval or additional requirements</p>
+                    </div>
+                  </div>
+                </div>
+                
+                <div style="background: #3b82f615; border-left: 4px solid ${primaryColor}; border-radius: 8px; padding: ${baseSize}px; margin-bottom: ${baseSize * 1.5}px;">
+                  <p style="font-size: ${baseSize * 0.875}px; color: ${textColor};">
+                    <strong>Estimated Time:</strong> Review typically takes 2-4 business hours. You'll be notified via email once completed.
+                  </p>
+                </div>
+                
+                <button onclick="simulateApproval()" style="width: 100%; background: ${primaryColor}; color: white; border: none; padding: ${baseSize}px; border-radius: 8px; font-size: ${baseSize}px; font-weight: 600; cursor: pointer; transition: all 0.2s;">
+                  Simulate Approval (Demo)
+                </button>
+              </div>
+            </div>
+          `;
+          break;
+          
+        case 'approval':
+          content = `
+            <div class="w-full h-full overflow-auto" style="background: ${bgColor};">
+              <div class="max-w-2xl mx-auto p-6 fade-in">
+                <div style="text-align: center; margin-bottom: ${baseSize * 2}px;">
+                  <div style="width: 80px; height: 80px; background: #10b98115; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto ${baseSize * 1.5}px;">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3">
+                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                      <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                    </svg>
+                  </div>
+                  <h1 style="font-size: ${baseSize * 2}px; color: ${textColor}; font-weight: 700; margin-bottom: ${baseSize * 0.5}px;">Approved! 🎉</h1>
+                  <p style="font-size: ${baseSize}px; color: ${secondaryColor};">Your Pay Later request has been approved</p>
+                </div>
+                
+                <div style="background: linear-gradient(135deg, #10b98120 0%, #10b98110 100%); border: 2px solid #10b981; border-radius: 12px; padding: ${baseSize * 2}px; margin-bottom: ${baseSize * 1.5}px;">
+                  <h3 style="font-size: ${baseSize * 1.125}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 1.5}px;">Payment Breakdown</h3>
+                  
+                  <div style="background: ${surfaceColor}; border-radius: 8px; padding: ${baseSize * 1.5}px; margin-bottom: ${baseSize}px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: ${baseSize * 0.75}px;">
+                      <span style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor};">Purchase Amount</span>
+                      <span style="font-size: ${baseSize}px; color: ${textColor}; font-weight: 600;">₹${parseFloat(config.product_price || defaultConfig.product_price).toLocaleString('en-IN')}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: ${baseSize * 0.75}px;">
+                      <span style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor};">Paid to Seller by</span>
+                      <span style="font-size: ${baseSize}px; color: ${textColor}; font-weight: 600;">FinancePartner Co.</span>
+                    </div>
+                    <div style="border-top: 2px solid ${bgColor}; margin: ${baseSize}px 0; padding-top: ${baseSize}px;">
+                      <div style="display: flex; justify-content: space-between;">
+                        <span style="font-size: ${baseSize}px; color: ${textColor}; font-weight: 700;">Amount Paid to Seller</span>
+                        <span style="font-size: ${baseSize * 1.25}px; color: #10b981; font-weight: 700;">₹${parseFloat(config.product_price || defaultConfig.product_price).toLocaleString('en-IN')}</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div style="background: ${surfaceColor}; border-radius: 8px; padding: ${baseSize * 1.5}px;">
+                    <p style="font-size: ${baseSize * 0.875}px; color: ${textColor}; margin-bottom: ${baseSize * 0.5}px;"><strong>Your Repayment Schedule</strong></p>
+                    <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor}; line-height: 1.5;">You will repay ₹${parseFloat(config.product_price || defaultConfig.product_price).toLocaleString('en-IN')} to FinancePartner Co. Details of your repayment schedule will be shared via email within 24 hours.</p>
+                  </div>
+                </div>
+                
+                <div style="background: #10b98110; border-left: 4px solid #10b981; border-radius: 8px; padding: ${baseSize}px; margin-bottom: ${baseSize * 1.5}px;">
+                  <p style="font-size: ${baseSize * 0.875}px; color: ${textColor};">
+                    <strong>What's Next:</strong> Click below to confirm and place your order. Your product will be shipped immediately.
+                  </p>
+                </div>
+                
+                <button onclick="placeOrder()" style="width: 100%; background: #10b981; color: white; border: none; padding: ${baseSize}px; border-radius: 8px; font-size: ${baseSize}px; font-weight: 600; cursor: pointer; transition: all 0.2s;">
+                  Place Order
+                </button>
+              </div>
+            </div>
+          `;
+          break;
+          
+        case 'confirmation':
+          content = `
+            <div class="w-full h-full overflow-auto" style="background: ${bgColor};">
+              <div class="max-w-2xl mx-auto p-6 fade-in">
+                <div style="text-align: center; margin-bottom: ${baseSize * 2}px;">
+                  <div style="width: 100px; height: 100px; background: #10b98115; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto ${baseSize * 1.5}px;">
+                    <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2">
+                      <path d="M20 6L9 17l-5-5"></path>
+                    </svg>
+                  </div>
+                  <h1 style="font-size: ${baseSize * 2}px; color: ${textColor}; font-weight: 700; margin-bottom: ${baseSize * 0.5}px;">Order Placed Successfully!</h1>
+                  <p style="font-size: ${baseSize}px; color: ${secondaryColor};">Your order has been confirmed using Pay Later</p>
+                </div>
+                
+                <div style="background: ${surfaceColor}; border-radius: 12px; padding: ${baseSize * 2}px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: ${baseSize * 1.5}px;">
+                  <h3 style="font-size: ${baseSize * 1.125}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 1.5}px;">Order Details</h3>
+                  
+                  <div style="margin-bottom: ${baseSize * 1.5}px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: ${baseSize * 0.5}px;">
+                      <span style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor};">Order Number</span>
+                      <span style="font-size: ${baseSize * 0.875}px; color: ${textColor}; font-weight: 600;">#ORD${Math.floor(Math.random() * 100000)}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: ${baseSize * 0.5}px;">
+                      <span style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor};">Product</span>
+                      <span style="font-size: ${baseSize * 0.875}px; color: ${textColor}; font-weight: 600;">${config.product_name || defaultConfig.product_name}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: ${baseSize * 0.5}px;">
+                      <span style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor};">Amount</span>
+                      <span style="font-size: ${baseSize * 0.875}px; color: ${textColor}; font-weight: 600;">₹${parseFloat(config.product_price || defaultConfig.product_price).toLocaleString('en-IN')}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: ${baseSize * 0.5}px;">
+                      <span style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor};">Payment Method</span>
+                      <span style="font-size: ${baseSize * 0.875}px; color: ${textColor}; font-weight: 600;">Pay Later (FinancePartner Co.)</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                      <span style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor};">Expected Delivery</span>
+                      <span style="font-size: ${baseSize * 0.875}px; color: ${textColor}; font-weight: 600;">3-5 Business Days</span>
+                    </div>
+                  </div>
+                  
+                  <div style="border-top: 2px solid ${bgColor}; padding-top: ${baseSize * 1.5}px;">
+                    <h4 style="font-size: ${baseSize}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize}px;">Finance Partner</h4>
+                    <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor}; line-height: 1.5;">FinancePartner Co. has paid ₹${parseFloat(config.product_price || defaultConfig.product_price).toLocaleString('en-IN')} to the seller on your behalf. Your repayment schedule will be emailed to you shortly.</p>
+                  </div>
+                </div>
+                
+                <div style="background: #3b82f615; border-left: 4px solid ${primaryColor}; border-radius: 8px; padding: ${baseSize}px; margin-bottom: ${baseSize * 1.5}px;">
+                  <p style="font-size: ${baseSize * 0.875}px; color: ${textColor};">
+                    <strong>Next Steps:</strong> Track your order status and manage repayments in your dashboard
+                  </p>
+                </div>
+                
+                <button onclick="goToDashboard()" style="width: 100%; background: ${primaryColor}; color: white; border: none; padding: ${baseSize}px; border-radius: 8px; font-size: ${baseSize}px; font-weight: 600; cursor: pointer; transition: all 0.2s;">
+                  View Dashboard
+                </button>
+              </div>
+            </div>
+          `;
+          break;
+          
+        case 'dashboard':
+          content = `
+            <div class="w-full h-full overflow-auto" style="background: ${bgColor};">
+              <div class="max-w-4xl mx-auto p-6 fade-in">
+                <div style="margin-bottom: ${baseSize * 2}px;">
+                  <h1 style="font-size: ${baseSize * 2}px; color: ${textColor}; font-weight: 700; margin-bottom: ${baseSize * 0.5}px;">My Dashboard</h1>
+                  <p style="font-size: ${baseSize}px; color: ${secondaryColor};">Manage your orders and payments</p>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: ${baseSize * 1.5}px; margin-bottom: ${baseSize * 2}px;">
+                  <div style="background: ${surfaceColor}; border-radius: 12px; padding: ${baseSize * 1.5}px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                    <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor}; margin-bottom: ${baseSize * 0.5}px;">Outstanding Amount</p>
+                    <p style="font-size: ${baseSize * 1.75}px; color: ${textColor}; font-weight: 700;">₹${parseFloat(config.product_price || defaultConfig.product_price).toLocaleString('en-IN')}</p>
+                  </div>
+                  
+                  <div style="background: ${surfaceColor}; border-radius: 12px; padding: ${baseSize * 1.5}px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                    <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor}; margin-bottom: ${baseSize * 0.5}px;">Next Payment Due</p>
+                    <p style="font-size: ${baseSize * 1.75}px; color: ${textColor}; font-weight: 700;">${new Date(Date.now() + 30*24*60*60*1000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</p>
+                  </div>
+                  
+                  <div style="background: ${surfaceColor}; border-radius: 12px; padding: ${baseSize * 1.5}px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                    <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor}; margin-bottom: ${baseSize * 0.5}px;">Active Orders</p>
+                    <p style="font-size: ${baseSize * 1.75}px; color: ${textColor}; font-weight: 700;">1</p>
+                  </div>
+                </div>
+                
+                <div style="background: ${surfaceColor}; border-radius: 12px; padding: ${baseSize * 2}px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: ${baseSize * 1.5}px;">
+                  <h3 style="font-size: ${baseSize * 1.125}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 1.5}px;">Upcoming Payments</h3>
+                  
+                  <div style="border: 2px solid ${bgColor}; border-radius: 8px; padding: ${baseSize * 1.5}px; margin-bottom: ${baseSize}px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: ${baseSize}px;">
+                      <div>
+                        <p style="font-size: ${baseSize}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 0.25}px;">Payment 1 of 3</p>
+                        <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor};">Due: ${new Date(Date.now() + 30*24*60*60*1000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                      </div>
+                      <p style="font-size: ${baseSize * 1.25}px; color: ${primaryColor}; font-weight: 700;">₹${Math.floor(parseFloat(config.product_price || defaultConfig.product_price) / 3).toLocaleString('en-IN')}</p>
+                    </div>
+                    <button style="width: 100%; background: ${primaryColor}; color: white; border: none; padding: ${baseSize * 0.75}px; border-radius: 6px; font-size: ${baseSize * 0.875}px; font-weight: 600; cursor: pointer;">
+                      Pay Now
+                    </button>
+                  </div>
+                  
+                  <div style="border: 2px solid ${bgColor}; border-radius: 8px; padding: ${baseSize * 1.5}px; opacity: 0.6;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                      <div>
+                        <p style="font-size: ${baseSize}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 0.25}px;">Payment 2 of 3</p>
+                        <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor};">Due: ${new Date(Date.now() + 60*24*60*60*1000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                      </div>
+                      <p style="font-size: ${baseSize * 1.25}px; color: ${textColor}; font-weight: 700;">₹${Math.floor(parseFloat(config.product_price || defaultConfig.product_price) / 3).toLocaleString('en-IN')}</p>
+                    </div>
+                  </div>
+                </div>
+                
+                <div style="background: ${surfaceColor}; border-radius: 12px; padding: ${baseSize * 2}px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                  <h3 style="font-size: ${baseSize * 1.125}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 1.5}px;">Order History</h3>
+                  
+                  <div style="border: 2px solid ${bgColor}; border-radius: 8px; padding: ${baseSize * 1.5}px;">
+                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: ${baseSize}px;">
+                      <div>
+                        <p style="font-size: ${baseSize}px; color: ${textColor}; font-weight: 600; margin-bottom: ${baseSize * 0.25}px;">${config.product_name || defaultConfig.product_name}</p>
+                        <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor}; margin-bottom: ${baseSize * 0.5}px;">Order #ORD${Math.floor(Math.random() * 100000)}</p>
+                        <span style="background: #10b98115; color: #10b981; padding: ${baseSize * 0.25}px ${baseSize * 0.625}px; border-radius: 12px; font-size: ${baseSize * 0.75}px; font-weight: 600;">Delivered</span>
+                      </div>
+                      <div style="text-align: right;">
+                        <p style="font-size: ${baseSize * 1.125}px; color: ${textColor}; font-weight: 700; margin-bottom: ${baseSize * 0.25}px;">₹${parseFloat(config.product_price || defaultConfig.product_price).toLocaleString('en-IN')}</p>
+                        <p style="font-size: ${baseSize * 0.75}px; color: ${secondaryColor};">Pay Later</p>
+                      </div>
+                    </div>
+                    <div style="border-top: 1px solid ${bgColor}; padding-top: ${baseSize}px;">
+                      <p style="font-size: ${baseSize * 0.875}px; color: ${secondaryColor};">Finance Partner: <strong style="color: ${textColor};">FinancePartner Co.</strong></p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+          break;
+      }
+      
+      app.innerHTML = content;
+    }
+
+    function addToCart() {
+      const toastDiv = document.createElement('div');
+      toastDiv.style.cssText = `position: fixed; top: 20px; right: 20px; background: #10b981; color: white; padding: 16px 24px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000;`;
+      toastDiv.textContent = 'Added to cart!';
+      document.body.appendChild(toastDiv);
+      setTimeout(() => toastDiv.remove(), 2000);
+    }
+
+    function goToCheckout() {
+      currentScreen = 'checkout';
+      renderScreen();
+    }
+
+    function goBack() {
+      const screens = ['product', 'checkout', 'eligibility', 'result', 'upload', 'review', 'approval', 'confirmation', 'dashboard'];
+      const currentIndex = screens.indexOf(currentScreen);
+      if (currentIndex > 0) {
+        currentScreen = screens[currentIndex - 1];
+        renderScreen();
+      }
+    }
+
+    function selectPayment(type) {
+      if (type === 'paylater') {
+        currentScreen = 'eligibility';
+        renderScreen();
+      } else {
+        const toastDiv = document.createElement('div');
+        toastDiv.style.cssText = `position: fixed; top: 20px; right: 20px; background: ${config.primary_action_color || defaultConfig.primary_action_color}; color: white; padding: 16px 24px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000;`;
+        toastDiv.textContent = 'Normal payment selected';
+        document.body.appendChild(toastDiv);
+        setTimeout(() => toastDiv.remove(), 2000);
+      }
+    }
+
+    function checkEligibility(event) {
+      event.preventDefault();
+      
+      userData.businessType = document.getElementById('businessType').value;
+      userData.businessName = document.getElementById('businessName').value;
+      userData.gstNumber = document.getElementById('gstNumber').value;
+      userData.contactDetails = document.getElementById('contactDetails').value;
+      
+      userData.eligible = Math.random() > 0.2;
+      
+      currentScreen = 'result';
+      renderScreen();
+    }
+
+    function goToVerification() {
+      currentScreen = 'upload';
+      renderScreen();
+    }
+
+    function uploadDoc(type) {
+      userData.documents.push(type);
+      const toastDiv = document.createElement('div');
+      toastDiv.style.cssText = `position: fixed; top: 20px; right: 20px; background: ${config.primary_action_color || defaultConfig.primary_action_color}; color: white; padding: 16px 24px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000;`;
+      toastDiv.textContent = `${type.charAt(0).toUpperCase() + type.slice(1)} document uploaded`;
+      document.body.appendChild(toastDiv);
+      setTimeout(() => toastDiv.remove(), 2000);
+    }
+
+    function submitDocuments() {
+      currentScreen = 'review';
+      renderScreen();
+    }
+
+    function simulateApproval() {
+      currentScreen = 'approval';
+      renderScreen();
+    }
+
+    function placeOrder() {
+      currentScreen = 'confirmation';
+      renderScreen();
+    }
+
+    function goToDashboard() {
+      currentScreen = 'dashboard';
+      renderScreen();
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.background_color || defaultConfig.background_color,
+              set: (value) => {
+                config.background_color = value;
+                window.elementSdk.setConfig({ background_color: value });
+              }
+            },
+            {
+              get: () => config.surface_color || defaultConfig.surface_color,
+              set: (value) => {
+                config.surface_color = value;
+                window.elementSdk.setConfig({ surface_color: value });
+              }
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => {
+                config.text_color = value;
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            },
+            {
+              get: () => config.primary_action_color || defaultConfig.primary_action_color,
+              set: (value) => {
+                config.primary_action_color = value;
+                window.elementSdk.setConfig({ primary_action_color: value });
+              }
+            },
+            {
+              get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+              set: (value) => {
+                config.secondary_action_color = value;
+                window.elementSdk.setConfig({ secondary_action_color: value });
+              }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => config.font_family || defaultConfig.font_family,
+            set: (value) => {
+              config.font_family = value;
+              window.elementSdk.setConfig({ font_family: value });
+            }
+          },
+          fontSizeable: {
+            get: () => config.font_size || defaultConfig.font_size,
+            set: (value) => {
+              config.font_size = value;
+              window.elementSdk.setConfig({ font_size: value });
+            }
+          }
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ['company_name', config.company_name || defaultConfig.company_name],
+          ['product_name', config.product_name || defaultConfig.product_name],
+          ['product_price', config.product_price || defaultConfig.product_price]
+        ])
+      });
+    }
+
+    renderScreen();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9ab1fd00d36daa6a',t:'MTc2NTI1Njk0NS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
